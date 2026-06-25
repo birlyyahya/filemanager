@@ -1374,7 +1374,7 @@ if (is_array($objects) && fm_is_exclude_items($current_path, $path)) {
             continue;
         }
         $new_path = $path . '/' . $file;
-        if (@is_file($new_path) && fm_is_exclude_items($file, $new_path)) {
+        if (@is_file($new_path) && !fm_is_protected_self($new_path) && fm_is_exclude_items($file, $new_path)) {
             $files[] = $file;
         } elseif (@is_dir($new_path) && $file != '.' && $file != '..' && fm_is_exclude_items($file, $new_path)) {
             $folders[] = $file;
@@ -2415,6 +2415,10 @@ function verifyToken($token)
  */
 function fm_rdelete($path)
 {
+    // Never allow the File Manager script itself to be deleted
+    if (fm_is_protected_self($path)) {
+        return false;
+    }
     if (is_link($path)) {
         return unlink($path);
     } elseif (is_dir($path)) {
@@ -2492,6 +2496,10 @@ function fm_is_valid_ext($filename)
  */
 function fm_rename($old, $new)
 {
+    // Never allow the File Manager script itself to be renamed/moved
+    if (fm_is_protected_self($old)) {
+        return false;
+    }
     $isFileAllowed = fm_is_valid_ext($new);
 
     if (!is_dir($old)) {
@@ -2717,6 +2725,19 @@ function fm_is_exclude_items($name, $path)
         return true;
     }
     return false;
+}
+
+/**
+ * Check whether the given path is the File Manager script itself.
+ * Used to hide it from the listing and protect it from deletion/rename.
+ * @param string $path
+ * @return bool
+ */
+function fm_is_protected_self($path)
+{
+    $self = realpath(__FILE__);
+    $target = realpath($path);
+    return $self !== false && $target !== false && $self === $target;
 }
 
 /**
